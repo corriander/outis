@@ -48,7 +48,8 @@ def outis_build_ref() -> str:
 
     value = os.getenv("OUTIS_BUILD_REF", "").strip()
     return "".join(char for char in value if char.isprintable())[:128]
-APP_VERSION = "1.0.3"
+
+
 BUILTIN_SKILLS_DIR = os.path.join(get_app_root(), "resources", "skills")
 # Identifies the private maintainer-preview build without changing the public
 # application semver used by release and readiness checks. Keep the API/UI
