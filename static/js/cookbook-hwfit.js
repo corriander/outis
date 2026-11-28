@@ -993,7 +993,11 @@ export async function _hwfitFetch(fresh = false, opts = {}) {
         dparams.set('query', search);
         dparams.set('limit', '50');
         if (_hfDiscoveryShowAll) dparams.set('show_all', '1');
-        const dres = await fetch(`/api/hwfit/discover?${dparams}`, { credentials: 'same-origin' });
+        const dres = await _fetchHwfitWithTimeout(
+          `/api/hwfit/discover?${dparams}`,
+          { credentials: 'same-origin', signal: _requestController.signal },
+          30000,
+        );
         if (_tk !== _hwfitFetchToken) { try { wp.destroy(); } catch {} return; }
         if (dres.ok) {
           const dpage = await dres.json();

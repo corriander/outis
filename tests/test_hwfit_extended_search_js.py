@@ -26,7 +26,7 @@ def test_discovery_call_is_gated_on_extended_mode():
     assert "const isExtended = useCase === 'extended';" in HWFIT
     assert "if (search && !isImageMode && isExtended) {" in HWFIT
     # The one and only /discover call site sits behind that gate.
-    assert HWFIT.count("fetch(`/api/hwfit/discover") == 1
+    assert HWFIT.count("`/api/hwfit/discover?") == 1
 
 
 def test_extended_is_not_sent_as_a_catalogue_use_case_filter():
