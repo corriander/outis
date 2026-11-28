@@ -2902,6 +2902,725 @@
 /* ── What Fits? (hardware model fitting tab in cookbook) ── */
 .cookbook-group.hidden { display: none !important; }
 
+/* Provider-backed GGUF inventory. This stays a list rather than adding more
+   columns to the already-dense model browser table; details expand in place. */
+.cookbook-group[data-backend-group="Inventory"] > .cookbook-inventory-card {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.cookbook-inventory-heading,
+.cookbook-inventory-toolbar,
+.cookbook-inventory-summary,
+.cookbook-inventory-meta,
+.cookbook-inventory-file {
+  display: flex;
+  align-items: center;
+}
+
+.cookbook-inventory-heading {
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.cookbook-inventory-heading h2 {
+  margin: 0;
+  padding: 0;
+  line-height: 1;
+}
+
+.cookbook-inventory-toolbar {
+  gap: 8px;
+  margin-top: 9px;
+}
+
+.cookbook-inventory-toolbar input {
+  flex: 1;
+  min-width: 120px;
+}
+
+.cookbook-inventory-sort {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 5px;
+  color: var(--fg);
+  font-size: 9px;
+  opacity: 0.72;
+}
+
+.cookbook-inventory-sort select {
+  min-width: 82px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 4px 21px 4px 7px;
+  background: var(--card);
+  color: var(--fg);
+  font: inherit;
+}
+
+#cookbook-inventory-provider {
+  max-width: 42%;
+  overflow: hidden;
+  color: var(--fg);
+  font-size: 10px;
+  opacity: 0.55;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cookbook-inventory-status {
+  margin: 8px 1px 5px;
+  color: var(--fg);
+  font-size: 10px;
+  opacity: 0.62;
+}
+
+.cookbook-inventory-status.is-error {
+  color: var(--red);
+  opacity: 0.9;
+}
+
+.cookbook-inventory-issues:empty {
+  display: none;
+}
+
+.cookbook-inventory-issues {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0 1px 6px;
+}
+
+.cookbook-inventory-issue {
+  align-items: center;
+  background: var(--bg-2, rgba(127, 127, 127, 0.08));
+  border-left: 2px solid var(--red);
+  border-radius: 3px;
+  display: flex;
+  flex-wrap: wrap;
+  font-size: 10px;
+  gap: 6px;
+  padding: 5px 8px;
+}
+
+.cookbook-inventory-issue-source {
+  font-weight: 600;
+  opacity: 0.85;
+}
+
+.cookbook-inventory-issue-error {
+  flex: 1;
+  min-width: 0;
+  opacity: 0.7;
+  overflow-wrap: anywhere;
+}
+
+.cookbook-inventory-list {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 0;
+  overflow: auto;
+  padding: 2px 1px 8px;
+}
+
+.cookbook-inventory-item {
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--card);
+  cursor: pointer;
+  outline: none;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.cookbook-inventory-item:hover,
+.cookbook-inventory-item:focus-visible,
+.cookbook-inventory-item.expanded {
+  border-color: var(--accent, var(--red));
+}
+
+.cookbook-inventory-summary {
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+  padding: 9px 10px;
+}
+
+.cookbook-inventory-name-wrap {
+  min-width: 0;
+}
+
+.cookbook-inventory-name {
+  overflow: hidden;
+  color: var(--fg);
+  font-size: 12px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cookbook-inventory-location {
+  overflow: hidden;
+  margin-top: 3px;
+  color: var(--fg);
+  font-size: 9px;
+  opacity: 0.52;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cookbook-inventory-meta {
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px;
+}
+
+.cookbook-inventory-chip {
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 1px 6px;
+  color: var(--fg);
+  font-size: 8px;
+  opacity: 0.7;
+  text-transform: uppercase;
+}
+
+.cookbook-inventory-state-ready {
+  color: var(--green);
+}
+
+.cookbook-inventory-state-incomplete {
+  color: var(--red);
+}
+
+/* Profiled and unprofiled are the same kind of statement about an artifact, so
+   they are the same chip and only the hue differs. Both sit at full opacity:
+   coverage is what the operator scans this list for. */
+.cookbook-inventory-profiled,
+.cookbook-inventory-unprofiled {
+  opacity: 1;
+}
+
+.cookbook-inventory-profiled {
+  border-color: var(--green);
+  color: var(--green);
+}
+
+.cookbook-inventory-unprofiled {
+  border-color: var(--warn);
+  color: var(--warn);
+}
+
+.cookbook-inventory-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 8px;
+}
+
+.cookbook-inventory-create-profile,
+.cookbook-profile-bind {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 4px 9px;
+  background: var(--card);
+  color: var(--fg);
+  cursor: pointer;
+  font-size: 10px;
+}
+
+.cookbook-profile-bind {
+  margin-left: 8px;
+}
+
+.cookbook-inventory-create-profile:hover,
+.cookbook-profile-bind:hover {
+  border-color: var(--accent, var(--fg));
+}
+
+.cookbook-inventory-create-profile:disabled,
+.cookbook-profile-bind:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+.cookbook-inventory-size {
+  min-width: 56px;
+  color: var(--fg);
+  font-size: 10px;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.cookbook-inventory-detail {
+  border-top: 1px solid var(--border);
+  padding: 9px 10px 10px;
+}
+
+.cookbook-inventory-detail dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px 16px;
+  margin: 0;
+}
+
+.cookbook-inventory-detail dl > div {
+  min-width: 0;
+}
+
+.cookbook-inventory-detail dt {
+  color: var(--fg);
+  font-size: 8px;
+  opacity: 0.48;
+  text-transform: uppercase;
+}
+
+.cookbook-inventory-detail dd {
+  overflow-wrap: anywhere;
+  margin: 2px 0 0;
+  color: var(--fg);
+  font-size: 10px;
+}
+
+.cookbook-inventory-files {
+  margin-top: 9px;
+  border-top: 1px solid var(--border);
+  padding-top: 6px;
+}
+
+.cookbook-inventory-paths {
+  margin-top: 9px;
+  border-top: 1px solid var(--border);
+  padding-top: 7px;
+}
+
+.cookbook-inventory-paths h3 {
+  margin: 0 0 5px;
+  color: var(--fg);
+  font-size: 8px;
+  font-weight: 600;
+  opacity: 0.48;
+  text-transform: uppercase;
+}
+
+.cookbook-inventory-path-variant {
+  display: grid;
+  grid-template-columns: minmax(70px, auto) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 0;
+}
+
+.cookbook-inventory-path-label {
+  color: var(--fg);
+  font-size: 9px;
+  opacity: 0.62;
+}
+
+.cookbook-inventory-path-variant code {
+  overflow-wrap: anywhere;
+  color: var(--fg);
+  font-size: 10px;
+  user-select: text;
+}
+
+.cookbook-inventory-path-copy {
+  min-width: 45px;
+  justify-content: center;
+}
+
+.cookbook-inventory-file {
+  justify-content: space-between;
+  gap: 12px;
+  padding: 2px 0;
+  color: var(--fg);
+  font-size: 9px;
+  opacity: 0.72;
+}
+
+@media (max-width: 768px) {
+  .cookbook-inventory-summary {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .cookbook-inventory-meta {
+    justify-content: flex-start;
+  }
+
+  .cookbook-inventory-detail dl {
+    grid-template-columns: 1fr;
+  }
+
+  .cookbook-inventory-path-variant {
+    grid-template-columns: 1fr auto;
+  }
+
+  .cookbook-inventory-path-label {
+    grid-column: 1 / -1;
+  }
+
+  #cookbook-inventory-provider {
+    display: none;
+  }
+
+  .cookbook-inventory-toolbar {
+    flex-wrap: wrap;
+  }
+}
+
+/* Provider-backed profile authoring. The form is rendered from the service's
+   own field document, so every rule here is keyed on the generic widget
+   vocabulary rather than on any particular profile field. */
+.cookbook-group[data-backend-group="Profiles"] > .cookbook-profile-card {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.cookbook-profile-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.cookbook-profile-heading h2 {
+  margin: 0;
+  padding: 0;
+  line-height: 1;
+}
+
+.cookbook-profile-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 9px;
+}
+
+.cookbook-profile-context {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--fg);
+  font-size: 10px;
+  opacity: 0.7;
+  text-overflow: ellipsis;
+  /* The launch path sits on its own line beneath the binding, so this row is
+     two lines when a profile is open rather than one truncated one. */
+  white-space: normal;
+}
+
+.cookbook-profile-context.is-error {
+  color: var(--red);
+  opacity: 0.9;
+}
+
+#cookbook-profile-provider {
+  max-width: 32%;
+  overflow: hidden;
+  color: var(--fg);
+  font-size: 10px;
+  opacity: 0.55;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cookbook-profile-status {
+  margin: 8px 1px 5px;
+  color: var(--fg);
+  font-size: 10px;
+  opacity: 0.62;
+}
+
+.cookbook-profile-status.is-error {
+  color: var(--red);
+  opacity: 0.9;
+}
+
+.cookbook-profile-body {
+  display: grid;
+  grid-template-columns: minmax(120px, 190px) minmax(0, 1fr);
+  gap: 12px;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.cookbook-profile-list {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  overflow-y: auto;
+  border-right: 1px solid var(--border);
+  padding-right: 8px;
+}
+
+.cookbook-profile-entry {
+  border: 1px solid transparent;
+  border-radius: 5px;
+  padding: 5px 7px;
+  background: none;
+  color: var(--fg);
+  font: inherit;
+  font-size: 10px;
+  text-align: left;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.cookbook-profile-entry:hover,
+.cookbook-profile-entry.is-active {
+  border-color: var(--border);
+  background: var(--bg-2, rgba(127, 127, 127, 0.08));
+}
+
+.cookbook-profile-unbound {
+  display: block;
+  margin-top: 2px;
+  color: var(--fg);
+  font-size: 8px;
+  letter-spacing: 0.04em;
+  opacity: 0.55;
+}
+
+.cookbook-profile-path {
+  display: block;
+  overflow: hidden;
+  margin-top: 2px;
+  font-size: 9px;
+  opacity: 0.75;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cookbook-profile-bind-all {
+  white-space: nowrap;
+}
+
+.cookbook-profile-empty {
+  color: var(--fg);
+  font-size: 9px;
+  opacity: 0.5;
+  padding: 4px 2px;
+}
+
+.cookbook-profile-editor {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.cookbook-profile-editor-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 6px;
+}
+
+.cookbook-profile-editor-heading h3 {
+  margin: 0;
+  color: var(--fg);
+  font-size: 11px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.cookbook-profile-actions {
+  display: flex;
+  /* Four controls now, so a narrow panel wraps them rather than pushing the
+     rightmost one out of reach. */
+  flex-wrap: wrap;
+  flex-shrink: 0;
+  gap: 5px;
+}
+
+.cookbook-profile-actions button[hidden] {
+  display: none;
+}
+
+/* The one destructive control in the tab; it should not look like Save. */
+.cookbook-profile-danger:not(:disabled) {
+  border-color: color-mix(in srgb, var(--red) 45%, transparent);
+  color: var(--red);
+}
+
+.cookbook-profile-banner:empty {
+  display: none;
+}
+
+.cookbook-profile-banner {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 7px;
+}
+
+.cookbook-profile-message {
+  border-radius: 5px;
+  padding: 5px 7px;
+  background: var(--bg-2, rgba(127, 127, 127, 0.08));
+  font-size: 10px;
+  overflow-wrap: anywhere;
+}
+
+.cookbook-profile-message.is-error {
+  color: var(--red);
+}
+
+.cookbook-profile-message.is-warning {
+  color: var(--fg);
+  opacity: 0.78;
+}
+
+.cookbook-profile-conflict {
+  border: 1px solid var(--red);
+  border-radius: 5px;
+  padding: 7px 8px;
+}
+
+.cookbook-profile-conflict p {
+  margin: 0 0 6px;
+  color: var(--red);
+  font-size: 10px;
+}
+
+.cookbook-profile-conflict-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.cookbook-profile-form {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.cookbook-profile-group h3 {
+  margin: 0 0 5px;
+  color: var(--fg);
+  font-size: 8px;
+  font-weight: 600;
+  opacity: 0.48;
+  text-transform: uppercase;
+}
+
+.cookbook-profile-group-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 8px 12px;
+}
+
+.cookbook-profile-field {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.cookbook-profile-label {
+  color: var(--fg);
+  font-size: 9px;
+  opacity: 0.72;
+}
+
+.cookbook-profile-required {
+  margin-left: 2px;
+  color: var(--red);
+}
+
+.cookbook-profile-input,
+.cookbook-profile-select {
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 4px 7px;
+  background: var(--card);
+  color: var(--fg);
+  font: inherit;
+  font-size: 10px;
+}
+
+.cookbook-profile-input[aria-invalid="true"],
+.cookbook-profile-select[aria-invalid="true"] {
+  border-color: var(--red);
+}
+
+.cookbook-profile-toggle {
+  align-self: flex-start;
+  margin: 2px 0;
+}
+
+.cookbook-profile-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 9px;
+  padding: 2px 0;
+}
+
+.cookbook-profile-chip {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--fg);
+  font-size: 10px;
+}
+
+.cookbook-profile-help:empty,
+.cookbook-profile-feedback:empty {
+  display: none;
+}
+
+.cookbook-profile-help {
+  color: var(--fg);
+  font-size: 9px;
+  opacity: 0.5;
+}
+
+.cookbook-profile-feedback {
+  font-size: 9px;
+}
+
+.cookbook-profile-feedback.is-error {
+  color: var(--red);
+}
+
+.cookbook-profile-feedback.is-hint {
+  color: var(--fg);
+  opacity: 0.62;
+}
+
+@media (max-width: 768px) {
+  .cookbook-profile-body {
+    grid-template-columns: 1fr;
+  }
+
+  .cookbook-profile-list {
+    flex-direction: row;
+    flex-wrap: wrap;
+    border-right: none;
+    border-bottom: 1px solid var(--border);
+    padding: 0 0 6px;
+  }
+
+  #cookbook-profile-provider {
+    display: none;
+  }
+
+  .cookbook-profile-toolbar {
+    flex-wrap: wrap;
+  }
+}
+
 /* Section titles */
 .cookbook-section-title {
   font-size: 12px;
@@ -3992,10 +4711,35 @@
   font-size: 9px; color: var(--fg-muted);
 }
 .hwfit-fit { width: 52px; font-weight: 700; text-transform: uppercase; }
+/* Name cell is a flex row: the text span truncates, the badges (MoE/IMG/HF+/
+   link/downloaded-dot) never do. Previously the whole cell ellipsis-clipped,
+   so on long repo names the HF+ badge — and its provenance tooltip — vanished. */
 .hwfit-name {
-  flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis;
+  flex: 1; min-width: 0; overflow: hidden;
+  display: flex; align-items: center;
   font-weight: 500; font-size: 11px; color: var(--fg);
 }
+.hwfit-name > * { flex-shrink: 0; }
+.hwfit-name .hwfit-name-text {
+  flex-shrink: 1; min-width: 0;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+/* Low-engagement search rows (few downloads/likes): same treatment as
+   already-downloaded rows — dimmed but recoverable on hover. */
+.hwfit-row-lowdl { opacity: 0.5; }
+.hwfit-row-lowdl:hover { opacity: 0.9; }
+/* Author-prefix toggle (Extended mode, end of the filter row). The toolbar
+   rules above only style select/input, so the button needs its own box to
+   line up with its 28px siblings. Dims when toggled off. */
+.hwfit-toolbar .hwfit-author-toggle {
+  height: 28px; padding: 0 8px; font-size: 10px; flex-shrink: 0;
+  margin: 0; /* a global button rule adds margin-top and knocks it off-row */
+  background: var(--bg); color: var(--fg);
+  border: 1px solid var(--border); border-radius: 4px;
+  cursor: pointer; box-sizing: border-box; font-family: inherit;
+}
+.hwfit-toolbar .hwfit-author-toggle:hover { border-color: var(--red); }
+.hwfit-author-toggle[aria-pressed="false"] { opacity: 0.45; }
 .hwfit-c-score  { width: 40px; font-weight: 700; font-size: 11px; color: var(--fg); }
 .hwfit-moe {
   display: inline-block; padding: 0 4px; border-radius: 4px; margin-left: 4px;

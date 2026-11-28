@@ -8,11 +8,13 @@ ever being a regressive replacement for the existing search.
 
 from pathlib import Path
 
+from tests.helpers.stylesheets import app_css
+
 
 ROOT = Path(__file__).resolve().parent.parent
 COOKBOOK = (ROOT / "static/js/cookbook.js").read_text(encoding="utf-8")
 HWFIT = (ROOT / "static/js/cookbook-hwfit.js").read_text(encoding="utf-8")
-STYLE = (ROOT / "static/style.css").read_text(encoding="utf-8")
+STYLE = app_css()
 
 
 def test_usecase_dropdown_offers_extended():
