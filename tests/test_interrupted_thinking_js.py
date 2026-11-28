@@ -54,7 +54,7 @@ def _extract(text: str, options: dict | None = None) -> dict:
         globalThis.MutationObserver = class { observe() {} };
 
         let source = fs.readFileSync('./static/js/markdown.js', 'utf8');
-        source = source.replace(/import uiModule from ['"]\.\/ui\.js['"];/, '');
+        source = source.replace(/import uiModule from ['"]\.\/ui\.js(?:\?[^'"]*)?['"];/, '');
         source = source.replace(
           /import \{ splitTableRow \} from ['"]\.\/markdown\/tableRow\.js['"];/,
           `function splitTableRow(row) {
