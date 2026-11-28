@@ -16,7 +16,7 @@ def _base(monkeypatch, **env):
 
 
 def test_default_matches_app_bind_port(monkeypatch):
-    assert _base(monkeypatch) == "http://127.0.0.1:7011"
+    assert _base(monkeypatch) == "http://127.0.0.1:7000"
 
 
 def test_app_port_is_honored(monkeypatch):

@@ -140,7 +140,7 @@ def test_host_network_overlay_uses_host_namespace_without_port_mapping():
     assert "CHROMADB_HOST=${ODYSSEUS_HOST_NETWORK_CHROMADB_HOST:-127.0.0.1}" in text
     assert "CHROMADB_PORT=${ODYSSEUS_HOST_NETWORK_CHROMADB_PORT:-8100}" in text
     assert "ODYSSEUS_CONTAINER_NETWORK_MODE=host" in text
-    assert '--port "$${APP_PORT:-7011}"' in text
+    assert '--port "$${APP_PORT:-7000}"' in text
 
 
 def test_docker_entrypoint_gates_socket_group_plumbing_on_explicit_opt_in():

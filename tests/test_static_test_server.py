@@ -28,7 +28,7 @@ def test_static_origin_does_not_reuse_the_application_port() -> None:
 
     origin = os.environ["ODYSSEUS_TEST_STATIC_ORIGIN"]
 
-    assert not origin.endswith(":7011")
+    assert not origin.endswith(":7000")
 
 
 def test_static_server_serves_this_worktree() -> None:
