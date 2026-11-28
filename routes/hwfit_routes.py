@@ -142,6 +142,7 @@ def _resolve_ranking_system(
     gpu_count="", gpu_group="",
     manual_mode="", manual_gpu_count="", manual_vram_gb="", manual_ram_gb="", manual_backend="", manual_gpu_name="",
     ignore_detected_gpu=False, ignore_detected_ram=False,
+    detected=None,
 ):
     """Detect hardware and apply every user override exactly as /models does.
 
@@ -149,11 +150,15 @@ def _resolve_ranking_system(
     search-sourced row and a catalogue row are scored against the identical
     system — including the manually-entered profile (the container detection
     is deliberately not trusted as the ranking target).
+    Pass ``detected`` to resolve an already-detected system instead of probing
+    the hardware again.
     Returns the system dict; a dict with an "error" key means detection failed.
     """
     from services.hwfit.hardware import detect_system
 
-    system = deepcopy(detect_system(host=host, ssh_port=ssh_port, platform=platform, fresh=fresh))
+    if detected is None:
+        detected = detect_system(host=host, ssh_port=ssh_port, platform=platform, fresh=fresh)
+    system = deepcopy(detected)
     if system.get("error"):
         return system
 
@@ -469,16 +474,11 @@ def setup_hwfit_routes():
         require_cookbook_capability("runtime_controller", "status")
         from services.hwfit.fit import rank_models
         from services.hwfit.models import get_models, refresh_dynamic_catalogs
+        from services.hwfit.hardware import detect_system
         host, ssh_port = _validate_detection_target(host, ssh_port)
-        system = _resolve_ranking_system(
-            host=host, ssh_port=ssh_port, platform=platform, fresh=fresh,
-            gpu_count=gpu_count, gpu_group=gpu_group,
-            manual_mode=manual_mode, manual_gpu_count=manual_gpu_count,
-            manual_vram_gb=manual_vram_gb, manual_ram_gb=manual_ram_gb, manual_backend=manual_backend, manual_gpu_name=manual_gpu_name,
-            ignore_detected_gpu=ignore_detected_gpu, ignore_detected_ram=ignore_detected_ram,
-        )
-        if system.get("error"):
-            return {"system": system, "models": [], "error": system["error"]}
+        detected = deepcopy(detect_system(host=host, ssh_port=ssh_port, platform=platform, fresh=fresh))
+        if detected.get("error"):
+            return {"system": detected, "models": [], "error": detected["error"]}
         catalog_refresh = None
         if refresh_catalog:
             try:
@@ -487,11 +487,18 @@ def setup_hwfit_routes():
                 catalog_refresh = {"error": str(e)}
         if not get_models():
             return {
-                "system": system,
+                "system": detected,
                 "models": [],
                 "error": "Model catalog is empty. Use Rescan in Cookbook while online to populate runtime model data; offline recommendations require a previously populated cache.",
                 **({"catalog_refresh": catalog_refresh} if catalog_refresh is not None else {}),
             }
+        system = _resolve_ranking_system(
+            gpu_count=gpu_count, gpu_group=gpu_group,
+            manual_mode=manual_mode, manual_gpu_count=manual_gpu_count,
+            manual_vram_gb=manual_vram_gb, manual_ram_gb=manual_ram_gb, manual_backend=manual_backend, manual_gpu_name=manual_gpu_name,
+            ignore_detected_gpu=ignore_detected_gpu, ignore_detected_ram=ignore_detected_ram,
+            detected=detected,
+        )
 
         target_context = _parse_target_context(ctx)
 
