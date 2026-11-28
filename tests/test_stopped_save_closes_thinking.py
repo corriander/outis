@@ -64,26 +64,27 @@ def test_thinking_only_partial_survives_the_save_path():
     thinking = "Let me work through the halfer case first. Wait — that assumes"
     content, md = clean_thinking_for_save("<think>" + thinking, {"stopped": True})
 
-    assert content.startswith("<think>")
-    assert content.endswith("</think>")
-    assert thinking in content
+    # Stored the way upstream stores it: no reply text, and the reasoning in
+    # metadata, which the renderer turns back into a reasoning block.
+    assert content == ""
+    assert md["thinking"] == thinking
     assert md["stopped"] is True
 
 # -- where reasoning goes depends on how far the turn got ---------------------
 
 
 def test_reasoning_cut_off_midway_rides_in_the_content():
-    """Stopped while still thinking: no reply exists, so the block is the message."""
+    """Stopped while still thinking: no reply exists, so the reasoning is all there is."""
     from routes.chat_helpers import stopped_partial_for_save
 
     content, md = stopped_partial_for_save("", "Let me work through the halfer case", {})
 
-    assert content.startswith("<think>")
-    assert content.endswith("</think>")
+    # No reply exists, so the content is empty and the reasoning is carried
+    # once, in metadata. The renderer prepends metadata.thinking as the
+    # reasoning block, and thinking_incomplete labels it as cut off.
+    assert content == ""
+    assert md["thinking"] == "Let me work through the halfer case"
     assert md["thinking_incomplete"] is True
-    # The content carries the block here, so metadata must not carry it too --
-    # the renderer prepends metadata.thinking and would draw two sections.
-    assert "thinking" not in md
 
 
 def test_completed_reasoning_survives_a_reply_cut_off_midway():
