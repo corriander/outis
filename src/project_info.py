@@ -13,9 +13,13 @@ from src.constants import (
 
 
 def project_metadata() -> dict[str, str]:
-    """Describe the running build for visible UI attribution and source links."""
+    """Describe the running build for visible UI attribution and source links.
 
-    return {
+    Every value is a non-empty string: clients treat an empty or missing key as
+    absent, so an unset build reference is left out rather than sent empty.
+    """
+
+    metadata = {
         "version": APP_VERSION,
         # Upstream fills `build` with its separate harness version. Outis ships
         # one version for the whole app, so the build is that release.
@@ -26,5 +30,8 @@ def project_metadata() -> dict[str, str]:
         "license": OUTIS_LICENSE,
         "license_url": OUTIS_LICENSE_URL,
         "source_url": outis_source_url(),
-        "build_ref": outis_build_ref(),
     }
+    build_ref = outis_build_ref()
+    if build_ref:
+        metadata["build_ref"] = build_ref
+    return metadata
