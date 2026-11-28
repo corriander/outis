@@ -38,7 +38,17 @@ def test_image_name_is_lowercase_before_docker_steps(tmp_path, job, repository, 
         "GITHUB_REPOSITORY": repository,
         "GITHUB_ENV": str(github_env),
         "GITHUB_OUTPUT": str(tmp_path / "github-output"),
+        "GITHUB_STEP_SUMMARY": str(tmp_path / "github-step-summary"),
         "GITHUB_SHA": "a" * 40,
+        "GITHUB_REF": "refs/heads/main",
+    }
+    # Values for the expressions a step passes through its own `env:` block,
+    # as a push to main would supply them.
+    expressions = {
+        "${{ github.sha }}": "a" * 40,
+        "${{ github.event_name }}": "push",
+        "${{ github.ref_name }}": "main",
+        "${{ inputs.version }}": "",
     }
 
     # Run the real setup shell before the job starts using Docker actions.
@@ -48,10 +58,14 @@ def test_image_name_is_lowercase_before_docker_steps(tmp_path, job, repository, 
             break
         if "run" not in step:
             continue
+        step_env = {
+            name: expressions.get(str(value).strip(), str(value))
+            for name, value in (step.get("env") or {}).items()
+        }
         subprocess.run(
             ["bash", "--noprofile", "--norc", "-e", "-o", "pipefail", "-c", step["run"]],
             cwd=WORKFLOW.parents[2],
-            env=env,
+            env={**env, **step_env},
             check=True,
             capture_output=True,
             text=True,
