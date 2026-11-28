@@ -68,7 +68,7 @@ import core.models  # noqa: E402
 import pytest  # noqa: E402
 
 @pytest.fixture(autouse=True)
-def _isolate_managed_state(tmp_path):
+def _isolate_managed_state(tmp_path_factory):
     """Point managed bootstrap state at a per-test directory.
 
     These modules resolve their paths from module-level names under ``data/``,
@@ -94,8 +94,9 @@ def _isolate_managed_state(tmp_path):
     import runtime_controller.config as runtime_controller_config
     import src.managed_transaction as managed_transaction
 
-    active = tmp_path / "managed_state"
-    active.mkdir()
+    # A directory of its own, not one inside the test's tmp_path: tests that
+    # assert on the contents of tmp_path must not find this fixture's state.
+    active = tmp_path_factory.mktemp("managed_state")
     overrides = (
         (artifact_store_config, "ARTIFACT_STORE_CONFIG_FILE", "artifact_store.json"),
         (

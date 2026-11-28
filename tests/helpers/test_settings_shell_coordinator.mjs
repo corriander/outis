@@ -868,6 +868,29 @@ const STUBS = new Map([
       clearDockSide() {},
     },
   ],
+  // The prompt-recall key picker in Settings > Shortcuts reads and writes its
+  // stored mode through these two modules.
+  [
+    path.join(JS, 'storage.js'),
+    {
+      default: {
+        KEYS: { PROMPT_RECALL_KEYS: 'prompt_recall_keys' },
+        get(_key, fallback) {
+          return fallback;
+        },
+        set() {},
+      },
+    },
+  ],
+  [
+    path.join(JS, 'composerArrowUpRecall.js'),
+    {
+      DEFAULT_RECALL_KEY_MODE: 'arrows',
+      normalizeRecallKeyMode(value) {
+        return ['arrows', 'ctrl', 'both'].includes(value) ? value : 'arrows';
+      },
+    },
+  ],
 ]);
 
 
