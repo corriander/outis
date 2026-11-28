@@ -10,7 +10,7 @@ This page keeps the detailed install, deployment, troubleshooting, and configura
 
 > **Fork note:** `main` is Outis' default product branch. Outis selectively
 > tracks stable [Odysseus](https://github.com/odysseus-dev/odysseus) releases;
-> see [the fork policy](../FORK.md).
+> see [the fork policy](https://github.com/corriander/outis/blob/main/FORK.md).
 
 Defaults work out of the box: clone, run, then configure models/search/email
 inside **Settings**. Deployment configuration has a committed Varlock contract
@@ -22,7 +22,7 @@ Compose, but is not the recommended place for credentials.
 > (`OUTIS_COOKBOOK_MODE=native`), with broad Hugging Face search merged into
 > the model browser. `external` declares a provider-owned deployment and is
 > catalogue-only until such providers exist. See the
-> [Cookbook capability boundary](cookbook-capabilities.md).
+> [Cookbook capability boundary](https://github.com/corriander/outis/blob/main/docs/cookbook-capabilities.md).
 
 On first setup, Odysseus creates an admin account (`admin` unless
 `ODYSSEUS_ADMIN_USER` is set) and prints a temporary password in the terminal.
