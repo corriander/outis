@@ -3720,6 +3720,11 @@ import { invalidateSettings } from './appConfig.js';
 
       // Direct render helper for streaming text
       _renderStream = ({ knownNormal = false, displayText = null, replyText = null } = {}) => {
+        if (
+          sessionModule.getCurrentSessionId
+          && sessionModule.getCurrentSessionId() !== streamSessionId
+        ) return;
+        if (!roundHolder || !roundHolder.isConnected) return;
         // A stopped turn has already had its final render written into .body and
         // a stopped indicator appended after it. _ensureStreamLayout below only
         // looks for an existing .stream-content, so a delta arriving after the
@@ -3727,11 +3732,6 @@ import { invalidateSettings } from './appConfig.js';
         // a second time — as a duplicate reply, or as a stale "Thinking (N
         // lines)" bar when the reasoning had not closed yet.
         if (abortCtrl && abortCtrl.signal.aborted) return;
-        if (
-          sessionModule.getCurrentSessionId
-          && sessionModule.getCurrentSessionId() !== streamSessionId
-        ) return;
-        if (!roundHolder || !roundHolder.isConnected) return;
         let dt = displayText === null
           ? (knownNormal
               ? _roundDisplayProjector.current()

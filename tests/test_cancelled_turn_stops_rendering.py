@@ -24,9 +24,12 @@ CHAT_JS = ROOT / "static" / "js" / "chat.js"
 @pytest.fixture(scope="module")
 def render_stream_guard() -> str:
     """The text between the start of _renderStream and its first rendering work."""
-    parts = CHAT_JS.read_text(encoding="utf-8").split("_renderStream = () => {", 1)
-    assert len(parts) == 2, "_renderStream is no longer an arrow function assignment"
-    body = parts[1]
+    source = CHAT_JS.read_text(encoding="utf-8")
+    # Anchored at the start of a line: the closure first declares a no-op
+    # `let _renderStream = () => {};` placeholder, which is not the renderer.
+    start = re.search(r"(?m)^\s*_renderStream\s*=\s*\([^)]*\)\s*=>\s*\{", source)
+    assert start, "_renderStream is no longer an arrow function assignment"
+    body = source[start.end():]
     return body[: body.index("let dt =")]
 
 
