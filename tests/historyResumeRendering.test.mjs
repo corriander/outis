@@ -30,6 +30,8 @@ async function setup() {
     Object.assign(window, {
       uiModule: { esc, scrollHistory: noop, showToast: value => window.toasts.push(value), showError: error => { throw Error(error); }, el: id => document.getElementById(id), captureHistoryScroll: () => ({ y: scrollY }), restoreHistoryScroll: s => scrollTo(0, s.y) },
       hideWelcomeScreen: noop, resolveDocumentPlaceholderLinks: x => x,
+      // Mirrors chatRenderer's displaySource for text with no tool blocks.
+      displaySource: x => window.markdownModule.squashOutsideCode(String(x ?? '')),
       replyModelPair: () => ({ actualModel: 'test', requestedModel: 'test' }),
       modelRouteLabel: () => 'test', sameModelName: () => true, applyModelColor: noop,
       roleTimestamp: () => document.createElement('span'),
