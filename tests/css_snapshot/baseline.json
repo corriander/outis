@@ -1,5 +1,5 @@
 {
- "digest": "f7e60e4a567c46dc",
+ "digest": "d8aae8935b506095",
  "elements": {
   "app-shell": {
    "app-loader": "f04ad5bf6312d53f",
@@ -681,7 +681,7 @@
    "submit": "5e371dbe68196bfd",
    "toggle-link": "289ae7be0ef6e564",
    "username": "42f0c35485f59dea",
-   "version-label": "cc443cc7790ff3b4"
+   "version-label": "7823dac062f8af4e"
   }
  },
  "variants": {
@@ -738,30 +738,30 @@
    "tablet-light-spacious": "c420b8d46c991a44"
   },
   "login": {
-   "desktop-dark-comfortable": "3cf4809db0f8e119",
-   "desktop-dark-compact": "3cf4809db0f8e119",
-   "desktop-dark-spacious": "3cf4809db0f8e119",
-   "desktop-light-comfortable": "3cf4809db0f8e119",
-   "desktop-light-compact": "3cf4809db0f8e119",
-   "desktop-light-spacious": "3cf4809db0f8e119",
-   "laptop-dark-comfortable": "1e6b6522bcb4a942",
-   "laptop-dark-compact": "1e6b6522bcb4a942",
-   "laptop-dark-spacious": "1e6b6522bcb4a942",
-   "laptop-light-comfortable": "1e6b6522bcb4a942",
-   "laptop-light-compact": "1e6b6522bcb4a942",
-   "laptop-light-spacious": "1e6b6522bcb4a942",
-   "phone-dark-comfortable": "e4b7998ae024fdaf",
-   "phone-dark-compact": "e4b7998ae024fdaf",
-   "phone-dark-spacious": "e4b7998ae024fdaf",
-   "phone-light-comfortable": "e4b7998ae024fdaf",
-   "phone-light-compact": "e4b7998ae024fdaf",
-   "phone-light-spacious": "e4b7998ae024fdaf",
-   "tablet-dark-comfortable": "321622b649b2f151",
-   "tablet-dark-compact": "321622b649b2f151",
-   "tablet-dark-spacious": "321622b649b2f151",
-   "tablet-light-comfortable": "321622b649b2f151",
-   "tablet-light-compact": "321622b649b2f151",
-   "tablet-light-spacious": "321622b649b2f151"
+   "desktop-dark-comfortable": "f776ece1d4e7ac69",
+   "desktop-dark-compact": "f776ece1d4e7ac69",
+   "desktop-dark-spacious": "f776ece1d4e7ac69",
+   "desktop-light-comfortable": "f776ece1d4e7ac69",
+   "desktop-light-compact": "f776ece1d4e7ac69",
+   "desktop-light-spacious": "f776ece1d4e7ac69",
+   "laptop-dark-comfortable": "6d3a7af8744b06c0",
+   "laptop-dark-compact": "6d3a7af8744b06c0",
+   "laptop-dark-spacious": "6d3a7af8744b06c0",
+   "laptop-light-comfortable": "6d3a7af8744b06c0",
+   "laptop-light-compact": "6d3a7af8744b06c0",
+   "laptop-light-spacious": "6d3a7af8744b06c0",
+   "phone-dark-comfortable": "8436681854938050",
+   "phone-dark-compact": "8436681854938050",
+   "phone-dark-spacious": "8436681854938050",
+   "phone-light-comfortable": "8436681854938050",
+   "phone-light-compact": "8436681854938050",
+   "phone-light-spacious": "8436681854938050",
+   "tablet-dark-comfortable": "8ecbfe7b53956948",
+   "tablet-dark-compact": "8ecbfe7b53956948",
+   "tablet-dark-spacious": "8ecbfe7b53956948",
+   "tablet-light-comfortable": "8ecbfe7b53956948",
+   "tablet-light-compact": "8ecbfe7b53956948",
+   "tablet-light-spacious": "8ecbfe7b53956948"
   }
  }
 }
