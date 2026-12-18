@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from src.constants import APP_VERSION, DEFAULT_OUTIS_SOURCE_URL, outis_build_ref, outis_source_url
+from src.constants import APP_SOURCE_COMMIT, APP_VERSION, DEFAULT_OUTIS_SOURCE_URL, outis_build_ref, outis_source_url
 from src.project_info import project_metadata
 
 
@@ -43,6 +43,8 @@ def test_project_metadata_includes_build_provenance(monkeypatch):
 
     assert metadata == {
         "version": APP_VERSION,
+        "build": APP_VERSION,
+        "source_commit": APP_SOURCE_COMMIT,
         "project": "Outis",
         "upstream": "Odysseus",
         "license": "AGPL-3.0-or-later",

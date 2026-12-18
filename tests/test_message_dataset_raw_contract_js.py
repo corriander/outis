@@ -50,7 +50,7 @@ def test_multi_round_agent_path_uses_display_source():
 
 def test_cancelled_reply_stores_the_same_thing_a_finished_one_does():
     src = _CHAT_JS.read_text(encoding="utf-8")
-    assert "const stoppedContent = chatRenderer.displaySource(currentAccumulated);" in src
+    assert "const stoppedContent = chatRenderer.displaySource(_terminalView?.raw || currentAccumulated);" in src
     assert "const stoppedContent = currentAccumulated;" not in src, (
         "the cancel path must not keep the unstripped stream as dataset.raw"
     )

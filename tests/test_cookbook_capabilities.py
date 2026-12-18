@@ -117,11 +117,14 @@ def test_capability_route_returns_backend_policy(monkeypatch):
 
 
 def _request(path: str) -> Request:
+    # A direct loopback caller: with auth disabled, that is the only caller the
+    # admin gate admits, so the request reaches the capability gate under test.
     return Request({
         "type": "http",
         "method": "POST",
         "path": path,
         "headers": [],
+        "client": ("127.0.0.1", 50000),
         "app": FastAPI(),
     })
 
@@ -188,6 +191,7 @@ async def test_external_serve_route_never_reaches_native_runner(monkeypatch):
 async def test_external_dependency_install_never_reaches_host_runner(monkeypatch):
     from routes.shell_routes import setup_shell_routes
 
+    monkeypatch.setenv("AUTH_ENABLED", "false")
     monkeypatch.setenv("OUTIS_COOKBOOK_MODE", "external")
     endpoint = next(
         route.endpoint
