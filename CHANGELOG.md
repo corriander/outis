@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.0](https://github.com/corriander/outis/compare/outis-v0.4.0...outis-v0.5.0) (2026-12-19)
+
+
+### Features
+
+* **cookbook:** pick a provider node in the Cookbook ([#26](https://github.com/corriander/outis/issues/26)) ([0701163](https://github.com/corriander/outis/commit/07011635be341c3961ce7ce94c6bca0eed244bd8))
+
 ## [0.4.0](https://github.com/corriander/outis/compare/outis-v0.3.0...outis-v0.4.0) (2026-12-18)
 
 
