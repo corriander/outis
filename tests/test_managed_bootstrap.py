@@ -8,6 +8,7 @@ import pytest
 def bootstrap_state(tmp_path, monkeypatch):
     import artifact_store.config as config
     import profile_service.config as profile_config
+    import provider_nodes.config as nodes_config
     import runtime_controller.config as runtime_config
     import src.managed_bootstrap as bootstrap
     import src.managed_transaction as managed_transaction
@@ -20,6 +21,8 @@ def bootstrap_state(tmp_path, monkeypatch):
     profile_candidate_path = tmp_path / "profile_service.pending.json"
     runtime_active_path = tmp_path / "runtime_controller.json"
     runtime_candidate_path = tmp_path / "runtime_controller.pending.json"
+    nodes_active_path = tmp_path / "provider_nodes.json"
+    nodes_candidate_path = tmp_path / "provider_nodes.pending.json"
     transaction_path = tmp_path / "managed_bootstrap.json"
     key_path = tmp_path / ".app_key"
 
@@ -38,6 +41,10 @@ def bootstrap_state(tmp_path, monkeypatch):
         runtime_config,
         "RUNTIME_CONTROLLER_CANDIDATE_FILE",
         str(runtime_candidate_path),
+    )
+    monkeypatch.setattr(nodes_config, "PROVIDER_NODES_CONFIG_FILE", str(nodes_active_path))
+    monkeypatch.setattr(
+        nodes_config, "PROVIDER_NODES_CANDIDATE_FILE", str(nodes_candidate_path)
     )
     monkeypatch.setattr(
         managed_transaction, "MANAGED_BOOTSTRAP_FILE", str(transaction_path)
@@ -64,6 +71,8 @@ def bootstrap_state(tmp_path, monkeypatch):
         "OUTIS_RUNTIME_CONTROLLER_TOKEN",
         "OUTIS_RUNTIME_CONTROLLER_TARGET",
         "OUTIS_RUNTIME_CONTROLLER_TIMEOUT",
+        "OUTIS_PROVIDER_NODES",
+        "OUTIS_PROVIDER_NODE_EUROPA_TOKEN",
     ):
         monkeypatch.delenv(name, raising=False)
 
@@ -75,6 +84,9 @@ def bootstrap_state(tmp_path, monkeypatch):
         "profile_candidate": profile_candidate_path,
         "runtime_active": runtime_active_path,
         "runtime_candidate": runtime_candidate_path,
+        "nodes_active": nodes_active_path,
+        "nodes_candidate": nodes_candidate_path,
+        "nodes_config": nodes_config,
         "transaction": transaction_path,
         "key": key_path,
         "config": config,
@@ -797,3 +809,109 @@ async def test_a_pre_split_revision_survives_an_input_identical_rerun(
     document = json.loads(bootstrap_state["active"].read_text(encoding="utf-8"))
     assert "revision" not in document
     assert "managed_admin_username" not in document
+
+
+_EUROPA_NODES = {
+    "default_label": "phobos",
+    "nodes": [
+        {
+            "key": "europa",
+            "label": "europa",
+            "url": "https://europa.example.test:8850/",
+            "roles": ["runtime_controller", "artifact_store", "profile_service"],
+            "target": "llama-europa",
+        }
+    ],
+}
+
+
+def _set_node_inputs(monkeypatch, *, token="europa-token", document=None):
+    monkeypatch.setenv("OUTIS_PROVIDER_NODES", json.dumps(document or _EUROPA_NODES))
+    monkeypatch.setenv("OUTIS_PROVIDER_NODE_EUROPA_TOKEN", token)
+
+
+def _nodes_transport(*, node_status=200, node_token="europa-token"):
+    inventory = _transport()
+
+    def handler(request):
+        if request.url.host == "europa.example.test":
+            assert request.url.path == "/v1/service"
+            if request.headers.get("Authorization") != f"Bearer {node_token}":
+                return httpx.Response(401)
+            if node_status != 200:
+                return httpx.Response(node_status)
+            return httpx.Response(200, json={"contract_version": 1})
+        return inventory.handle_request(request)
+
+    return httpx.MockTransport(handler)
+
+
+@pytest.mark.asyncio
+async def test_provider_nodes_join_the_transaction_encrypted(bootstrap_state, monkeypatch):
+    _set_inputs(monkeypatch)
+    _set_node_inputs(monkeypatch)
+
+    result = await bootstrap_state["bootstrap"].apply_bootstrap(transport=_nodes_transport())
+
+    assert result["verified"] is True
+    assert result["provider_nodes"]["configured"] is True
+    assert result["provider_nodes"]["credential_present"] is True
+    assert result["provider_nodes"]["verified"] is True
+    assert result["provider_nodes"]["nodes"] == ["europa"]
+    text = bootstrap_state["nodes_active"].read_text(encoding="utf-8")
+    assert "europa-token" not in text
+    assert not bootstrap_state["nodes_candidate"].exists()
+    persisted = bootstrap_state["nodes_config"].load_persisted_configuration()
+    assert persisted.revision == result["revision"]
+    assert persisted.default_label == "phobos"
+    node = persisted.node("europa")
+    assert node.token == "europa-token"
+    assert node.target == "llama-europa"
+    assert node.base_url == "https://europa.example.test:8850"
+    assert node.roles == ("artifact_store", "profile_service", "runtime_controller")
+    # The redacted status names nodes by key only.
+    status_text = json.dumps(bootstrap_state["bootstrap"].bootstrap_status())
+    assert "europa.example.test" not in status_text
+    assert "europa-token" not in status_text
+    assert "llama-europa" not in status_text
+
+
+@pytest.mark.asyncio
+async def test_an_offline_node_is_saved_unverified_with_a_warning(bootstrap_state, monkeypatch):
+    _set_inputs(monkeypatch)
+    _set_node_inputs(monkeypatch)
+
+    result = await bootstrap_state["bootstrap"].apply_bootstrap(
+        transport=_nodes_transport(node_token="other-token")
+    )
+
+    assert result["provider_nodes"]["configured"] is True
+    assert result["provider_nodes"]["verified"] is False
+    assert result["verified"] is False
+    assert "europa (unauthorized)" in result["warning"]
+    assert bootstrap_state["nodes_config"].load_persisted_configuration() is not None
+
+
+@pytest.mark.asyncio
+async def test_a_node_without_a_token_is_refused(bootstrap_state, monkeypatch):
+    _set_inputs(monkeypatch)
+    monkeypatch.setenv("OUTIS_PROVIDER_NODES", json.dumps(_EUROPA_NODES))
+
+    with pytest.raises(bootstrap_state["bootstrap"].ManagedBootstrapError, match="bearer"):
+        await bootstrap_state["bootstrap"].apply_bootstrap(transport=_nodes_transport())
+    assert not bootstrap_state["nodes_active"].exists()
+
+
+@pytest.mark.asyncio
+async def test_a_rerun_without_nodes_leaves_them_untouched(bootstrap_state, monkeypatch):
+    _set_inputs(monkeypatch)
+    _set_node_inputs(monkeypatch)
+    first = await bootstrap_state["bootstrap"].apply_bootstrap(transport=_nodes_transport())
+    monkeypatch.delenv("OUTIS_PROVIDER_NODES")
+    monkeypatch.delenv("OUTIS_PROVIDER_NODE_EUROPA_TOKEN")
+
+    second = await bootstrap_state["bootstrap"].apply_bootstrap(transport=_transport())
+
+    assert second["revision"] == first["revision"]
+    assert second["changed"] is False
+    assert second["provider_nodes"]["nodes"] == ["europa"]

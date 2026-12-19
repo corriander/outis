@@ -49,10 +49,10 @@ def main() -> int:
         target = Path(directory)
         for name in ("app.py", "HARNESS_VERSION"):
             shutil.copy2(ROOT / name, target / name)
-        # artifact_store, profile_service and runtime_controller are the Outis
-        # provider clients; the app imports them at startup.
+        # artifact_store, profile_service, runtime_controller and provider_nodes
+        # are the Outis provider clients; the app imports them at startup.
         for name in ("core", "routes", "src", "services", "resources", "mcp_servers", "companion", "config", "static", "scripts",
-                     "artifact_store", "profile_service", "runtime_controller"):
+                     "artifact_store", "profile_service", "runtime_controller", "provider_nodes"):
             shutil.copytree(ROOT / name, target / name, ignore=shutil.ignore_patterns("__pycache__", "node_modules", ".env", "secrets.env*", "*.db", "*.sqlite*"))
         # Reserve a non-listening port so initialization cannot reach a real store.
         chroma_guard.bind(("127.0.0.1", 0))

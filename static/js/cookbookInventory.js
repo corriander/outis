@@ -11,6 +11,7 @@ import {
   parseInventoryDocument,
   sortInventoryArtifacts,
 } from './generated/cookbookInventoryModel.js';
+import { nodeHeaders, nodePickerHtml } from './cookbookNodes.js';
 
 export {
   artifactDisplayLabels,
@@ -151,6 +152,7 @@ export function inventoryPanelHtml({ available = false, provider = null } = {}) 
               <option value="filename">Filename</option>
             </select>
           </label>
+          ${nodePickerHtml()}
           <span id="cookbook-inventory-provider">${providerText}</span>
         </div>
         <div id="cookbook-inventory-status" class="cookbook-inventory-status">${available ? 'Open this tab to load the inventory.' : 'Configure an external ArtifactStore provider to enumerate local GGUFs.'}</div>
@@ -231,7 +233,10 @@ export async function loadInventory({ force = false, fetchImpl = globalThis.fetc
   refresh?.classList.add('spinning');
   if (refresh) refresh.disabled = true;
   try {
-    const response = await fetchImpl('/api/cookbook/artifacts', { credentials: 'same-origin' });
+    const response = await fetchImpl('/api/cookbook/artifacts', {
+      credentials: 'same-origin',
+      headers: nodeHeaders(),
+    });
     let payload = null;
     try { payload = await response.json(); } catch {}
     if (!response.ok) throw new Error(payload?.detail || `Inventory request failed (HTTP ${response.status})`);
@@ -340,6 +345,35 @@ export function initInventory({ available = false, provider = null } = {}) {
     toggle(event.target);
   });
   _render();
+}
+
+/** Re-point the inventory at another provider node: forget the old node's
+ * document and reload only if the tab is showing. */
+export function switchInventoryNode({ available = false, provider = null } = {}) {
+  _document = null;
+  _available = available === true;
+  _provider = provider || null;
+  const providerEl = document.getElementById('cookbook-inventory-provider');
+  if (providerEl) {
+    providerEl.textContent = _provider ? `Provider: ${_provider}` : 'No external ArtifactStore configured';
+  }
+  const list = document.getElementById('cookbook-inventory-list');
+  if (list) list.innerHTML = '';
+  const count = document.getElementById('cookbook-inventory-count');
+  if (count) count.textContent = '';
+  _renderSourceIssues([]);
+  const refresh = document.getElementById('cookbook-inventory-refresh');
+  if (refresh) refresh.disabled = !_available;
+  const group = document.querySelector('[data-backend-group="Inventory"]');
+  if (group && !group.classList.contains('hidden')) return loadInventory({ force: true });
+  const status = document.getElementById('cookbook-inventory-status');
+  if (status) {
+    status.textContent = _available
+      ? 'Open this tab to load the inventory.'
+      : 'This node has no ArtifactStore.';
+    status.classList.remove('is-error');
+  }
+  return Promise.resolve(null);
 }
 
 export function activateInventory() {

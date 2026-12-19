@@ -5,6 +5,12 @@ import json
 from core.middleware import require_admin
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse, Response
+from provider_nodes.client import (
+    ProviderNodesError,
+    UnknownProviderNode,
+    runtime_controller_client,
+    selected_node,
+)
 from runtime_controller.client import (
     RuntimeControllerClient,
     RuntimeControllerError,
@@ -30,9 +36,17 @@ def _envelope(status_code: int, code: str, message: str) -> JSONResponse:
 def setup_runtime_controller_routes() -> APIRouter:
     router = APIRouter()
 
-    def _client() -> RuntimeControllerClient | JSONResponse:
+    def _client(request: Request) -> RuntimeControllerClient | JSONResponse:
         try:
-            client = RuntimeControllerClient.from_config()
+            client = runtime_controller_client(selected_node(request.headers))
+        except UnknownProviderNode:
+            return _envelope(400, "unknown_provider_node", "The selected node is not configured.")
+        except ProviderNodesError:
+            return _envelope(
+                502,
+                "provider_nodes_invalid",
+                "The provider node configuration is misconfigured.",
+            )
         except RuntimeControllerError:
             return _envelope(
                 502,
@@ -72,7 +86,7 @@ def setup_runtime_controller_routes() -> APIRouter:
         allow_eviction = body.get("allow_eviction", False)
         if not isinstance(allow_eviction, bool):
             return _envelope(400, "invalid_request_body", "allow_eviction must be a boolean.")
-        client = _client()
+        client = _client(request)
         if isinstance(client, JSONResponse):
             return client
         try:

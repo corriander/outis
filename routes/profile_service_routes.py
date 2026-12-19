@@ -20,6 +20,12 @@ from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse, Response
 
 from core.middleware import require_admin
+from provider_nodes.client import (
+    ProviderNodesError,
+    UnknownProviderNode,
+    profile_service_client,
+    selected_node,
+)
 from profile_service.client import (
     ProfileServiceClient,
     ProfileServiceInvalid,
@@ -99,9 +105,17 @@ def _forward(response: ProfileServiceResponse) -> Response:
 def setup_profile_service_routes() -> APIRouter:
     router = APIRouter()
 
-    def _client() -> ProfileServiceClient | JSONResponse:
+    def _client(request: Request) -> ProfileServiceClient | JSONResponse:
         try:
-            client = ProfileServiceClient.from_config()
+            client = profile_service_client(selected_node(request.headers))
+        except UnknownProviderNode:
+            return _envelope(400, "unknown_provider_node", "The selected node is not configured.")
+        except ProviderNodesError:
+            return _envelope(
+                502,
+                "provider_nodes_invalid",
+                "The provider node configuration is misconfigured.",
+            )
         except ProfileServiceError:
             # A misconfigured URL is a server-side fault, not a browser one.
             return _envelope(
@@ -208,7 +222,7 @@ def setup_profile_service_routes() -> APIRouter:
     @router.get(_PREFIX)
     async def service_document(request: Request):
         require_admin(request)
-        client = _client()
+        client = _client(request)
         if isinstance(client, JSONResponse):
             return client
         try:
@@ -240,7 +254,7 @@ def setup_profile_service_routes() -> APIRouter:
     @router.get(f"{_PREFIX}/form")
     async def form_document(request: Request):
         require_admin(request)
-        client = _client()
+        client = _client(request)
         if isinstance(client, JSONResponse):
             return client
         return await _run(client.get_form())
@@ -248,7 +262,7 @@ def setup_profile_service_routes() -> APIRouter:
     @router.post(f"{_PREFIX}/draft")
     async def create_draft(request: Request):
         require_admin(request)
-        client = _client()
+        client = _client(request)
         if isinstance(client, JSONResponse):
             return client
         body = await _json_body(request)
@@ -259,7 +273,7 @@ def setup_profile_service_routes() -> APIRouter:
     @router.post(f"{_PREFIX}/preview")
     async def preview(request: Request):
         require_admin(request)
-        client = _client()
+        client = _client(request)
         if isinstance(client, JSONResponse):
             return client
         body = await _json_body(request)
@@ -270,7 +284,7 @@ def setup_profile_service_routes() -> APIRouter:
     @router.get(f"{_PREFIX}/profiles")
     async def list_profiles(request: Request):
         require_admin(request)
-        client = _client()
+        client = _client(request)
         if isinstance(client, JSONResponse):
             return client
         return await _run(client.list_profiles())
@@ -278,7 +292,7 @@ def setup_profile_service_routes() -> APIRouter:
     @router.post(f"{_PREFIX}/profiles")
     async def create_profile(request: Request):
         require_admin(request)
-        client = _client()
+        client = _client(request)
         if isinstance(client, JSONResponse):
             return client
         body = await _json_body(request)
@@ -289,7 +303,7 @@ def setup_profile_service_routes() -> APIRouter:
     @router.get(f"{_PREFIX}/profiles/{{profile_id}}")
     async def read_profile(request: Request, profile_id: str):
         require_admin(request)
-        client = _client()
+        client = _client(request)
         if isinstance(client, JSONResponse):
             return client
         return await _run(client.read_profile(profile_id))
@@ -297,7 +311,7 @@ def setup_profile_service_routes() -> APIRouter:
     @router.put(f"{_PREFIX}/profiles/{{profile_id}}")
     async def replace_profile(request: Request, profile_id: str):
         require_admin(request)
-        client = _client()
+        client = _client(request)
         if isinstance(client, JSONResponse):
             return client
         body = await _json_body(request)
@@ -316,7 +330,7 @@ def setup_profile_service_routes() -> APIRouter:
     @router.patch(f"{_PREFIX}/profiles/{{profile_id}}")
     async def patch_profile(request: Request, profile_id: str):
         require_admin(request)
-        client = _client()
+        client = _client(request)
         if isinstance(client, JSONResponse):
             return client
         body = await _json_body(request)
@@ -334,7 +348,7 @@ def setup_profile_service_routes() -> APIRouter:
     @router.delete(f"{_PREFIX}/profiles/{{profile_id}}")
     async def delete_profile(request: Request, profile_id: str):
         require_admin(request)
-        client = _client()
+        client = _client(request)
         if isinstance(client, JSONResponse):
             return client
         return await _run(client.delete_profile(profile_id, if_match=_if_match(request)))

@@ -366,7 +366,9 @@ the optional RuntimeController with:
 The same values can be persisted by the managed one-shot bootstrap. Outis never
 infers them from ProfileService or ArtifactStore configuration, even when one
 service implements all three roles. The target stays server-side: the browser
-neither knows the provider's topology nor chooses a host or deployment.
+never learns the provider's topology. It can choose between configured
+[provider nodes](#provider-nodes) by opaque key, but never names a host or
+deployment.
 
 The admin-gated same-origin route
 `POST /api/cookbook/runtime-controller/apply` accepts only
@@ -383,6 +385,73 @@ no queue. Other structured provider error outcomes are preserved. Successful
 responses are projected onto state, configuration, verification, eviction, and
 warnings; credentials, target and device nouns, provider diagnostics,
 redirects, and ambient proxy settings never reach or come from the browser.
+
+## Provider nodes
+
+The independently configured roles above form the **default node**. A
+deployment can add further nodes, each an alternative set of providers, and the
+Cookbook's Inventory and Profiles tabs then show a node picker. With no extra
+nodes configured nothing changes: no picker is rendered and no node header is
+sent.
+
+A node is one service root that **declares** the roles it implements; nothing
+is inferred from what the service happens to answer, and the default node's
+configuration is never merged into a node's:
+
+```bash
+OUTIS_PROVIDER_NODES='{
+  "default_label": "first",
+  "nodes": [
+    {
+      "key": "second",
+      "label": "Second machine",
+      "url": "https://second.example:8850",
+      "roles": ["artifact_store", "profile_service", "runtime_controller"],
+      "target": "runtime-noun"
+    }
+  ]
+}'
+OUTIS_PROVIDER_NODE_SECOND_TOKEN=...   # one per node: key upper-cased, "-" -> "_"
+```
+
+- `key` — 1-32 lowercase letters, digits, or hyphens; `default` is reserved for
+  the default node.
+- `roles` — any of `artifact_store`, `profile_service`, `runtime_controller`.
+- `target` — required with `runtime_controller`; the same opaque noun as
+  `OUTIS_RUNTIME_CONTROLLER_TARGET`.
+- Credentials are refused inside `OUTIS_PROVIDER_NODES`; each node's bearer
+  comes from its own variable, so a secret manager can inject it alone.
+- `default_label` — optional display name for the default node.
+
+As with the other roles, a managed bootstrap can persist the node set encrypted
+(see [Managed one-shot bootstrap](../website/setup.md#managed-one-shot-bootstrap)),
+after which the persisted set is authoritative as a whole.
+
+The browser discovers nodes at:
+
+```text
+GET /api/cookbook/nodes
+```
+
+The admin-gated document lists each node's key, label, declared roles, and a
+live `status`: `ok`, `unauthorized` (the node rejected its token),
+`unreachable`, `invalid` (no supported discovery document), or `unknown` (no
+honest probe exists, as for an ArtifactStore-only default node). A node is
+probed through its authenticated `GET /v1/service`, so a node root must serve
+the version 1 discovery document. Nodes whose status is not `ok` or `unknown`
+are shown greyed out and cannot be selected; a remembered selection that has
+gone offline falls back to the default node with a notice. URLs, credentials,
+and runtime targets never appear in the document.
+
+The browser selects a node by sending its key in the `X-Outis-Node` request
+header on the inventory, profile-service, and runtime-controller proxies. An
+absent header or `default` selects the default node; an unknown key is refused
+with `400 unknown_provider_node`; a node that does not declare the requested
+role answers as if that role were not configured (`501`). The capability
+document reports a provider-backed group as available when any node implements
+it, and the frontend narrows that to the selected node's roles. Switching node
+drops the previous node's inventory, profiles, and any open draft; unsaved
+profile edits require confirmation first.
 
 ## Boundary scope
 

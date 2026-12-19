@@ -50,6 +50,8 @@ export {
   widgetForField,
 };
 
+import { nodeHeaders, nodePickerHtml } from './cookbookNodes.js';
+
 const PREFIX = '/api/cookbook/profile-service';
 const RUNTIME_PREFIX = '/api/cookbook/runtime-controller';
 
@@ -104,7 +106,7 @@ function _el(id) {
 // ── transport ──
 
 async function _request(method, path, { body, ifMatch, fetchImpl = globalThis.fetch } = {}) {
-  const headers = { Accept: 'application/json' };
+  const headers = { Accept: 'application/json', ...nodeHeaders() };
   if (body !== undefined) headers['Content-Type'] = 'application/json';
   // Only ever an explicit expected-version. A wildcard would turn a stale
   // draft into a silent overwrite of someone else's newer profile.
@@ -919,7 +921,7 @@ async function _applyProfiles({ allowEviction = false, fetchImpl = globalThis.fe
   try {
     const response = await fetchImpl(`${RUNTIME_PREFIX}/apply`, {
       method: 'POST',
-      headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+      headers: { Accept: 'application/json', 'Content-Type': 'application/json', ...nodeHeaders() },
       credentials: 'same-origin',
       body: JSON.stringify({ allow_eviction: allowEviction }),
     });
@@ -1009,8 +1011,9 @@ export function profilesPanelHtml({
           <span id="cookbook-profile-context" class="cookbook-profile-context">Select an artifact in the Inventory tab to start a profile.</span>
           <button type="button" class="hwfit-gpu-btn" id="cookbook-profile-new" disabled>New profile</button>
           <button type="button" class="hwfit-gpu-btn cookbook-profile-bind-all" id="cookbook-profile-bind-all" hidden></button>
+          ${nodePickerHtml()}
           <span id="cookbook-profile-provider">${providerText}</span>
-          ${applyAvailable ? `<span class="cookbook-profile-provider">Runtime: ${esc(runtimeProvider || 'external controller')}</span>` : ''}
+          <span class="cookbook-profile-provider" id="cookbook-profile-runtime-provider"${applyAvailable ? '' : ' hidden'}>${applyAvailable ? `Runtime: ${esc(runtimeProvider || 'external controller')}` : ''}</span>
         </div>
         <div id="cookbook-profile-status" class="cookbook-profile-status">${available ? 'Open this tab to load the profile service.' : 'Configure an external ProfileService provider to author profiles.'}</div>
         <div class="cookbook-profile-body">
@@ -1138,6 +1141,48 @@ export function initProfiles({
   }
 
   _renderAll();
+}
+
+/** Whether switching provider nodes would discard unsaved profile edits. */
+export function profilesDirty() {
+  return isDirty(_state);
+}
+
+/** Re-point the editor at another provider node. Profiles, form, discovery and
+ * any open draft belong to the node they came from, so all of it is dropped. */
+export function switchProfilesNode({
+  available = false,
+  provider = null,
+  applyAvailable = false,
+  runtimeProvider = null,
+} = {}) {
+  _form = null;
+  _service = null;
+  _profiles = [];
+  _state = createEditorState();
+  _forgetOpenProfile();
+  _artifactContext = null;
+  _pendingBind = null;
+  _loaded = false;
+  _available = available === true;
+  _provider = provider || null;
+  _applyAvailable = applyAvailable === true;
+  const providerNode = _el('cookbook-profile-provider');
+  if (providerNode) {
+    providerNode.textContent = _provider ? `Provider: ${_provider}` : 'No external ProfileService configured';
+  }
+  const runtimeNode = _el('cookbook-profile-runtime-provider');
+  if (runtimeNode) {
+    runtimeNode.hidden = !_applyAvailable;
+    runtimeNode.textContent = _applyAvailable ? `Runtime: ${runtimeProvider || 'external controller'}` : '';
+  }
+  const refresh = _el('cookbook-profile-refresh');
+  if (refresh) refresh.disabled = !_available;
+  _renderAll();
+  const group = document.querySelector('[data-backend-group="Profiles"]');
+  if (group && !group.classList.contains('hidden')) return loadProfiles({ force: true });
+  if (!_available) _setStatus('This node has no ProfileService.', 'empty');
+  return Promise.resolve(null);
 }
 
 export function activateProfiles() {

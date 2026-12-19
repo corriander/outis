@@ -2961,6 +2961,37 @@
   font: inherit;
 }
 
+
+.cookbook-node-picker {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 5px;
+  color: var(--fg);
+  font-size: 9px;
+  opacity: 0.72;
+}
+
+.cookbook-node-picker select {
+  min-width: 82px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 4px 21px 4px 7px;
+  background: var(--card);
+  color: var(--fg);
+  font: inherit;
+}
+
+.cookbook-node-picker option:disabled {
+  opacity: 0.45;
+}
+
+.cookbook-node-notice {
+  color: var(--fg);
+  font-size: 10px;
+  opacity: 0.55;
+}
+
 #cookbook-inventory-provider {
   max-width: 42%;
   overflow: hidden;

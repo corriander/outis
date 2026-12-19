@@ -7,8 +7,8 @@ Run ``apply`` only while the main Outis application process is stopped so its
 in-memory authentication state cannot diverge from the shared data directory.
 
 A run converges one or more independent provider roles as a single transaction
-under a single revision. ArtifactStore is required; ProfileService and
-RuntimeController are optional. This is ordering, not coupling: authoring and
+under a single revision. ArtifactStore is required; ProfileService,
+RuntimeController, and additional provider nodes are optional. This is ordering, not coupling: authoring and
 applying profiles are useful after inventory exists, but no role is inferred
 from another or reads another's configuration. An optional role omitted from a
 run is left exactly as it was and contributes nothing to whether the revision
@@ -30,12 +30,15 @@ import httpx
 
 import artifact_store.config as artifact_store_config
 import profile_service.config as profile_service_config
+import provider_nodes.config as provider_nodes_config
 import runtime_controller.config as runtime_controller_config
 from artifact_store.client import ArtifactStoreClient, ArtifactStoreError
 from artifact_store.config import ArtifactStoreConfigurationError
 from core.auth import AuthManager, validate_managed_admin_credentials
 from profile_service.client import ProfileServiceClient, ProfileServiceError
 from profile_service.config import ProfileServiceConfigurationError
+from provider_nodes.client import ProviderNodesError, ProviderNodesProbe
+from provider_nodes.config import ProviderNodesConfigurationError
 from runtime_controller.client import RuntimeControllerClient, RuntimeControllerError
 from runtime_controller.config import RuntimeControllerConfigurationError
 from src.constants import AUTH_FILE
@@ -108,7 +111,28 @@ RUNTIME_CONTROLLER_ROLE = _Role(
     required=False,
 )
 
-ROLES = (ARTIFACT_STORE_ROLE, PROFILE_SERVICE_ROLE, RUNTIME_CONTROLLER_ROLE)
+# Additional provider nodes are one optional role: the whole node set is
+# converged, verified, and persisted together, so a run either addresses the
+# set or leaves it exactly as it was.
+PROVIDER_NODES_ROLE = _Role(
+    key="provider_nodes",
+    label="Provider nodes",
+    config=provider_nodes_config,
+    configuration_error=ProviderNodesConfigurationError,
+    client_error=ProviderNodesError,
+    build_client=lambda configuration, transport: ProviderNodesProbe.from_configuration(
+        configuration, transport=transport
+    ),
+    probe=lambda client: client.verify(),
+    required=False,
+)
+
+ROLES = (
+    ARTIFACT_STORE_ROLE,
+    PROFILE_SERVICE_ROLE,
+    RUNTIME_CONTROLLER_ROLE,
+    PROVIDER_NODES_ROLE,
+)
 
 
 @dataclass
@@ -123,13 +147,19 @@ class _RoleOutcome:
 
 
 def _role_status(configuration: Any | None) -> dict[str, Any]:
-    return {
+    status = {
         "configured": bool(configuration),
         "credential_present": bool(configuration and configuration.token),
         "provider": configuration.name if configuration else None,
         "verified": bool(configuration and configuration.verified),
         "verified_at": configuration.verified_at if configuration else None,
     }
+    nodes = getattr(configuration, "nodes", None)
+    if nodes is not None:
+        # Keys only: enough for a deployment manager to compare intent, with
+        # no URL, target, or credential material in the redacted status.
+        status["nodes"] = [node.key for node in nodes]
+    return status
 
 
 def _load_role_configuration(role: _Role) -> Any | None:
@@ -360,6 +390,7 @@ def main(argv: list[str] | None = None) -> int:
         ArtifactStoreConfigurationError,
         ProfileServiceConfigurationError,
         RuntimeControllerConfigurationError,
+        ProviderNodesConfigurationError,
         OSError,
         ValueError,
     ) as exc:

@@ -13,6 +13,7 @@ import os
 from fastapi import HTTPException
 
 from artifact_store.client import artifact_store_configured, configured_artifact_store_name
+from provider_nodes.client import nodes_providing
 from profile_service.client import (
     configured_profile_service_name,
     profile_service_configured,
@@ -31,17 +32,44 @@ def cookbook_capabilities() -> dict:
     native = raw_mode in _NATIVE_VALUES
     mode = "native" if native else "external"
     provider = "odysseus-native" if native else None
-    external_artifacts = artifact_store_configured()
-    artifact_list_provider = configured_artifact_store_name() if external_artifacts else provider
+    # Additional provider nodes extend a group's availability: the browser may
+    # select a node that implements a role the default node lacks. The provider
+    # name stays the default node's when it has one; otherwise the first node
+    # declaring the role names it. Which node serves a request is chosen per
+    # request (``X-Outis-Node``) and enforced by the proxies, not here.
+    artifact_nodes = nodes_providing("artifact_store")
+    profile_nodes = nodes_providing("profile_service")
+    runtime_nodes = nodes_providing("runtime_controller")
+    default_artifacts = artifact_store_configured()
+    external_artifacts = default_artifacts or bool(artifact_nodes)
+    artifact_list_provider = (
+        configured_artifact_store_name()
+        if default_artifacts
+        else artifact_nodes[0].label
+        if artifact_nodes
+        else provider
+    )
     # Inventory and profile providers are selected independently. An external
     # ProfileService is an additive adapter: it never re-enables the inherited
     # local profile routes (which stay gated on the native ``read``/``write``
     # flags below), and it is only reachable through the same-origin proxy.
-    external_profiles = profile_service_configured()
-    profile_provider = configured_profile_service_name() if external_profiles else provider
-    external_runtime = runtime_controller_configured()
+    default_profiles = profile_service_configured()
+    external_profiles = default_profiles or bool(profile_nodes)
+    profile_provider = (
+        configured_profile_service_name()
+        if default_profiles
+        else profile_nodes[0].label
+        if profile_nodes
+        else provider
+    )
+    default_runtime = runtime_controller_configured()
+    external_runtime = default_runtime or bool(runtime_nodes)
     runtime_provider = (
-        configured_runtime_controller_name() if external_runtime else provider
+        configured_runtime_controller_name()
+        if default_runtime
+        else runtime_nodes[0].label
+        if runtime_nodes
+        else provider
     )
 
     return {
