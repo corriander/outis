@@ -43,13 +43,24 @@ import {
   activateInventory,
   initInventory,
   inventoryPanelHtml,
+  switchInventoryNode,
 } from './cookbookInventory.js';
 import {
   activateProfiles,
   initProfiles,
+  profilesDirty,
   profilesPanelHtml,
   refreshProfileCoverage,
+  switchProfilesNode,
 } from './cookbookProfiles.js';
+import {
+  NODE_CHANGED_EVENT,
+  loadNodes,
+  nodeProviderPolicy,
+  selectNode,
+  selectedNode,
+  selectedNodeKey,
+} from './cookbookNodes.js';
 
 const STORAGE_KEY = 'cookbook-presets';
 const LAST_STATE_KEY = 'cookbook-last-state';
@@ -2027,6 +2038,40 @@ async function _refreshScanDownloadTarget() {
   }
 }
 
+// Provider-node picker: the Inventory and Profiles tabs each show one, kept in
+// step by cookbookNodes.selectNode(). Switching node re-points both islands at
+// the chosen node's providers; unsaved profile edits are never dropped silently.
+function _wireNodePickers(body) {
+  body.querySelectorAll('.cookbook-node-select').forEach(select => {
+    select.addEventListener('change', async () => {
+      const wanted = select.value;
+      const previous = selectedNodeKey();
+      if (wanted === previous) return;
+      if (profilesDirty()) {
+        const message = 'Switching node discards unsaved profile edits.';
+        const confirmed = window.styledConfirm
+          ? await window.styledConfirm(message, { confirmText: 'Discard', cancelText: 'Keep editing' })
+          : window.confirm(message);
+        if (!confirmed) { select.value = previous; return; }
+      }
+      if (!selectNode(wanted)) select.value = previous;
+    });
+  });
+  if (!document._cookbookNodeChangeBound) {
+    document._cookbookNodeChangeBound = true;
+    document.addEventListener(NODE_CHANGED_EVENT, () => {
+      const policy = nodeProviderPolicy(currentCookbookUiPolicy(), selectedNode());
+      switchInventoryNode({ available: policy.inventory, provider: policy.inventoryProvider });
+      switchProfilesNode({
+        available: policy.profileEditor,
+        provider: policy.profileProvider,
+        applyAvailable: policy.profileApply,
+        runtimeProvider: policy.runtimeProvider,
+      });
+    });
+  }
+}
+
 function _wireTabEvents(body) {
   // Tab switching
   body.querySelectorAll('.cookbook-tab').forEach(tab => {
@@ -3151,7 +3196,7 @@ function _renderRecipes() {
 
   const presets = _loadPresets();
   const hasSaved = presets.length > 0;
-  const uiPolicy = currentCookbookUiPolicy();
+  const uiPolicy = nodeProviderPolicy(currentCookbookUiPolicy(), selectedNode());
 
   let html = '';
 
@@ -3476,6 +3521,7 @@ function _renderRecipes() {
   });
   body.innerHTML = html;
   _wireTabEvents(body);
+  _wireNodePickers(body);
   initInventory({
     available: uiPolicy.inventory,
     provider: uiPolicy.inventoryProvider,
@@ -3602,7 +3648,7 @@ export async function open(opts) {
   _setCookbookOpening(true);
   try {
   const _openGeneration = ++_cookbookOpenGeneration;
-  await loadCookbookCapabilities();
+  await Promise.all([loadCookbookCapabilities(), loadNodes()]);
   // Invalidate any pending close() animation handlers so they won't re-hide us
   _closeGen++;
   // Clear any leftover inline styles from a previous swipe-dismiss or close animation
