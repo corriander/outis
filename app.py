@@ -837,6 +837,10 @@ app.include_router(setup_profile_service_routes())
 from routes.runtime_controller_routes import setup_runtime_controller_routes
 app.include_router(setup_runtime_controller_routes())
 
+# Provider nodes: alternative provider sets the Cookbook can switch between
+from routes.provider_node_routes import setup_provider_node_routes
+app.include_router(setup_provider_node_routes())
+
 from routes.workspace_routes import setup_workspace_routes
 app.include_router(setup_workspace_routes())
 

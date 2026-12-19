@@ -203,6 +203,29 @@ untouched and the shared revision does not change. An ArtifactStore-only
 deployment manager therefore needs no changes. There is currently no way to
 retire a configured role through `apply`; remove its state file to do that.
 
+##### Bootstrapping additional provider nodes
+
+Further provider nodes (see
+[Provider nodes](https://github.com/corriander/outis/blob/main/docs/cookbook-capabilities.md#provider-nodes)) join the same
+transaction as one optional role. Supply the node document and one token
+variable per node:
+
+```bash
+docker compose run --rm --no-deps \
+  -e ODYSSEUS_ADMIN_USER \
+  -e ODYSSEUS_ADMIN_PASSWORD \
+  -e OUTIS_ARTIFACT_STORE_URL \
+  -e OUTIS_ARTIFACT_STORE_TOKEN \
+  -e OUTIS_PROVIDER_NODES \
+  -e OUTIS_PROVIDER_NODE_SECOND_TOKEN \
+  odysseus python -m src.managed_bootstrap apply
+```
+
+The whole node set is converged, verified (each node's `/v1/service`), and
+persisted encrypted in `data/provider_nodes.json` together; a run without
+`OUTIS_PROVIDER_NODES` leaves it untouched. The redacted status lists node keys
+only.
+
 ArtifactStore is required on every run; ProfileService and RuntimeController
 are not. That is ordering, not coupling: profiles are authored against
 artifacts and applied only after they exist.
